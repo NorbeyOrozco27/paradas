@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoreo Rutas - Paradas No Autorizadas</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css"> <!-- Enlaza el CSS compartido o específico -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <!-- Sidebar para navegación -->
+    <aside class="sidebar">
+        <h1 class="sidebar-title">
+            <i class="fas fa-ban"></i> <!-- Icono diferente -->
+            <span>Monitoreo Paradas Prohibidas</span>
+        </h1>
+        <ul class="sidebar-menu">
+            <li><button id="nav-registro-par" class="active">
+                <i class="fas fa-plus-circle"></i>
+                <span>Registrar Parada</span>
+            </button></li>
+            <li><button id="nav-registros-par">
+                <i class="fas fa-list"></i>
+                <span>Lista de Paradas</span>
+            </button></li>
+            <li><button id="nav-informe-adv-par">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Advertencias Conductores</span>
+            </button></li>
+            <li><button id="nav-informe-desc-par">
+                <i class="fas fa-file-alt"></i>
+                <span>Conductores a Descargos</span>
+            </button></li>
+        </ul>
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="main-content">
+        <!-- Sección Registro de Parada No Autorizada -->
+        <section id="section-registro-par" class="section-active">
+            <h1 class="section-title">
+                <i class="fas fa-plus-circle"></i>
+                Registrar Parada No Autorizada
+            </h1>
+            <form id="formParadaNoAutorizada" class="form-container">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="fecha_registro_par"><i class="fas fa-calendar"></i> Fecha del Evento:</label>
+                        <input type="date" id="fecha_registro_par" name="fecha_registro_par" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="conductor_id_par"><i class="fas fa-user"></i> Nombre del Conductor:</label>
+                        <select id="conductor_id_par" name="conductor_id_par" required>
+                            <option value="">-- Cargando... --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="vehiculo_id_par"><i class="fas fa-truck"></i> Número Interno del Vehículo:</label>
+                        <select id="vehiculo_id_par" name="vehiculo_id_par" required>
+                            <option value="">-- Cargando... --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ruta_par"><i class="fas fa-road"></i> Ruta:</label>
+                        <input type="text" id="ruta_par" name="ruta_par" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="lugar"><i class="fas fa-map-marker-alt"></i> Lugar de la Parada:</label>
+                    <input type="text" id="lugar" name="lugar" required>
+                </div>
+                <div class="form-group">
+                    <label for="hora_parada"><i class="fas fa-clock"></i> Hora Aproximada de la Parada:</label>
+                    <input type="time" id="hora_parada" name="hora_parada">
+                </div>
+
+                <!-- Sección de Justificación -->
+                <div class="form-group">
+                    <label><i class="fas fa-check-circle"></i> ¿La parada fue justificada?</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="justificado_par" value="si"> Sí</label>
+                        <label><input type="radio" name="justificado_par" value="no" checked> No</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="motivo_justificacion_par"><i class="fas fa-exclamation-triangle"></i> Motivo de la Justificación:</label>
+                    <select id="motivo_justificacion_par" name="motivo_justificacion_par" disabled>
+                        <option value="">-- Seleccionar --</option>
+                        <option value="Emergencia médica">Emergencia médica</option>
+                        <option value="Situación de seguridad">Situación de seguridad</option>
+                        <option value="Mantenimiento del vehículo">Mantenimiento del vehículo</option>
+                        <option value="Otros">Otros</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="button" id="btn-calcular-par" class="btn-primary">
+                        <i class="fas fa-calculator"></i> Clasificar y Guardar
+                    </button>
+                </div>
+                <div id="resultado-clasificacion-par" class="result-container"></div>
+            </form>
+        </section>
+
+        <!-- Sección Lista de Paradas No Autorizadas -->
+        <section id="section-registros-par" class="section-hidden">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-list"></i>
+                    Lista de Paradas No Autorizadas
+                </h2>
+                <div class="section-actions">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="search-registros-par" placeholder="Buscar en paradas...">
+                    </div>
+                    <button type="button" id="btn-cargar-registros-par" class="btn-primary">
+                        <i class="fas fa-sync-alt"></i> Actualizar
+                    </button>
+                </div>
+            </div>
+            <div id="tabla-registros-par-container" class="tabla-registros-wrapper">
+                <div class="empty-state">
+                    <i class="fas fa-table"></i>
+                    <h3>No hay datos cargados</h3>
+                    <p>Haz clic en "Actualizar" para cargar las paradas no autorizadas</p>
+                </div>
+            </div>
+          <!-- Dentro de <section id="section-registros-par"> -->
+<div class="dashboard-stats">
+    <div class="stat-card">
+        <i class="fas fa-ban"></i>
+        <div>
+            <span style="display:block; font-size:1.5rem; font-weight:bold;" id="total-paradas">--</span>
+            <span style="color:var(--text-muted); font-size:0.9rem;">Total Paradas</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <i class="fas fa-exclamation-circle"></i>
+        <div>
+            <span style="display:block; font-size:1.5rem; font-weight:bold;" id="total-criticos">--</span>
+            <span style="color:var(--text-muted); font-size:0.9rem;">Conductores Críticos</span>
+        </div>
+    </div>
+</div>  
+        </section>
+
+        <!-- Sección Advertencias Conductores (Paradas) -->
+        <section id="section-informe-adv-par" class="section-hidden">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Advertencias Conductores (Paradas)
+                </h2>
+                <div class="section-actions">
+                    <button type="button" id="btn-cargar-informe-adv-par" class="btn-primary">
+                        <i class="fas fa-exclamation-circle"></i> Generar Informe
+                    </button>
+                </div>
+            </div>
+            <div id="tabla-informe-adv-par" class="tabla-registros-wrapper">
+                <div class="empty-state">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3>Informe de advertencias</h3>
+                    <p>Haz clic en "Generar Informe" para ver las advertencias por paradas</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección Conductores a Descargos (Paradas) -->
+        <section id="section-informe-desc-par" class="section-hidden">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-file-alt"></i>
+                    Conductores a Descargos (Paradas)
+                </h2>
+                <div class="section-actions">
+                    <button type="button" id="btn-cargar-informe-desc-par" class="btn-primary">
+                        <i class="fas fa-file-pdf"></i> Generar Informe
+                    </button>
+                </div>
+            </div>
+            <div id="tabla-informe-desc-par" class="tabla-registros-wrapper">
+                <div class="empty-state">
+                    <i class="fas fa-file-alt"></i>
+                    <h3>Informe de descargos</h3>
+                    <p>Haz clic en "Generar Informe" para ver los conductores a descargos por paradas</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script> <!-- Enlaza el script principal -->
+</body>
+</html>
