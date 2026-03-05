@@ -59,7 +59,8 @@ function mostrarAlerta(mensaje, tipo = 'success') {
 async function cargarConductoresVehiculos() {
     try {
         // LEER DE TABLA ESPECÍFICA PARA EXCESOS/PARADAS
-        const { data: conductores, error: errorCond } = await supabaseClient.from('conductores_exce_para').select('id, nombre');
+        const { data: conductores, error: errorCond } = await supabaseClient.from('conductores_exce_para').select('id, nombre') .order('nombre', { ascending: true });
+
         if (errorCond) throw errorCond;
 
         // LEER DE TABLA ESPECÍFICA PARA EXCESOS/PARADAS
